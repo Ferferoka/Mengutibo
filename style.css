@@ -1,0 +1,265 @@
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Lora', Georgia, serif;
+      background-color: #1c1008;
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+
+    .font-cookie {
+      font-family: 'Cinzel', Georgia, serif;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+
+    .font-serif-title {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    .font-ui {
+      font-family: 'Lora', Georgia, serif;
+    }
+
+    /* Fondo marrón cálido natural en la columna izquierda */
+    .cc-left-bg {
+      background:
+        radial-gradient(ellipse at 30% 25%, rgba(255, 208, 158, 0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 75% 75%, rgba(35, 16, 6, 0.45) 0%, transparent 55%),
+        radial-gradient(circle at 50% 48%, #704327 0%, #472815 58%, #261308 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Separadores verticales y horizontales de madera tallada */
+    .cc-wood-divider-v {
+      width: 14px;
+      background: linear-gradient(90deg, #1a0d05 0%, #5e381e 25%, #875532 50%, #4d2c16 80%, #170b04 100%);
+      box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.9);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .cc-wood-divider-h {
+      height: 12px;
+      background: linear-gradient(180deg, #1a0d05 0%, #5e381e 25%, #875532 50%, #4d2c16 80%, #170b04 100%);
+      box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.85), 0 2px 6px rgba(0, 0, 0, 0.8);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    /* Columna central y derecha */
+    .cc-center-bg {
+      background:
+        radial-gradient(ellipse at 25% 30%, rgba(125, 76, 44, 0.14) 0%, transparent 52%),
+        radial-gradient(ellipse at 78% 72%, rgba(105, 60, 32, 0.12) 0%, transparent 55%),
+        radial-gradient(circle at 50% 25%, #3a2214 0%, #201108 100%);
+    }
+
+    .cc-banner-box {
+      background: rgba(18, 9, 4, 0.68);
+      border-top: 2px solid rgba(196, 146, 94, 0.32);
+      border-bottom: 2px solid rgba(196, 146, 94, 0.32);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    }
+
+    .cc-btn {
+      background: linear-gradient(180deg, #633d24 0%, #3b2212 100%);
+      border: 2px solid #9c6c44;
+      box-shadow: inset 0 1px 0 rgba(255, 224, 186, 0.28), 0 2px 5px rgba(0, 0, 0, 0.75);
+      color: #f7e6d0;
+      transition: filter 0.12s ease, transform 0.08s ease;
+    }
+
+    .cc-btn:hover {
+      filter: brightness(1.16);
+      border-color: #d9a773;
+    }
+
+    .cc-btn:active {
+      transform: translateY(1px);
+    }
+
+    .cc-btn-active {
+      background: linear-gradient(180deg, #8c5835 0%, #52301a 100%);
+      border-color: #f2c38b;
+      color: #ffffff;
+    }
+
+    /* Celdas de mejoras de la tienda */
+    .cc-upgrade-tile {
+      width: 58px;
+      height: 58px;
+      background: linear-gradient(180deg, #4e3322 0%, #29180e 100%);
+      border: 2px solid #8c6240;
+      box-shadow: inset 0 0 0 1px #1a0e07, inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 2px 4px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.1s ease, filter 0.18s ease, border-color 0.15s ease;
+    }
+
+    /* Celdas enmarcadas clásicas para iconos de edificios, logros y mejoras */
+    .cc-icon-cell {
+      background: linear-gradient(180deg, #472e1e 0%, #24150c 100%);
+      border: 2px solid #855c3b;
+      box-shadow: inset 0 0 0 1px #170c06, inset 0 1px 4px rgba(0, 0, 0, 0.75);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cc-upgrade-tile.affordable {
+      cursor: pointer;
+      border-color: #d9a166;
+    }
+
+    .cc-upgrade-tile.affordable:hover {
+      transform: scale(1.07);
+      border-color: #ffe0a3;
+      filter: brightness(1.14);
+      z-index: 10;
+    }
+
+    .cc-upgrade-tile.unaffordable {
+      cursor: not-allowed;
+      filter: brightness(0.45) saturate(0.55);
+      border-color: #4f3622;
+    }
+
+    .cc-upgrade-tile.unaffordable:hover {
+      filter: brightness(0.55) saturate(0.65);
+    }
+
+    /* Tarjetas de edificios */
+    .cc-product-row {
+      background: linear-gradient(180deg, #543622 0%, #362113 100%);
+      border-top: 2px solid #8c603e;
+      border-bottom: 2px solid #1f1108;
+      box-shadow: inset 0 1px 0 rgba(255, 224, 186, 0.14);
+      transition: filter 0.15s ease, transform 0.08s ease;
+    }
+
+    .cc-product-row.affordable {
+      cursor: pointer;
+    }
+
+    .cc-product-row.affordable:hover {
+      filter: brightness(1.13);
+      border-top-color: #d9a46c;
+    }
+
+    .cc-product-row.affordable:active {
+      transform: translateY(1px);
+    }
+
+    .cc-product-row.unaffordable {
+      filter: brightness(0.52) saturate(0.7);
+      cursor: not-allowed;
+    }
+
+    .cc-product-row.mystery {
+      filter: brightness(0.38) saturate(0.3);
+      cursor: not-allowed;
+    }
+
+    /* Animaciones de partículas y Mengutibo Dorado */
+    @keyframes floatUpFade {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -72px) scale(1.15);
+      }
+    }
+
+    .float-num {
+      position: fixed;
+      pointer-events: none;
+      animation: floatUpFade 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.8);
+      z-index: 60;
+    }
+
+    @keyframes goldenFloat {
+      0%, 100% {
+        transform: translateY(0px) rotate(-4deg) scale(1);
+      }
+      50% {
+        transform: translateY(-9px) rotate(4deg) scale(1.04);
+      }
+    }
+
+    .golden-mengutibo {
+      position: fixed;
+      z-index: 55;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 1.6s ease-in-out, transform 0.25s ease;
+      animation: goldenFloat 3.6s ease-in-out infinite;
+      filter: drop-shadow(0 0 16px rgba(255, 215, 64, 0.9));
+    }
+
+    .golden-mengutibo.visible {
+      opacity: 1;
+    }
+
+    .golden-mengutibo:hover {
+      filter: drop-shadow(0 0 24px rgba(255, 235, 110, 1)) brightness(1.12);
+    }
+
+    /* Scrollbars elegantes */
+    ::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a0e06;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #6b4226;
+      border-radius: 4px;
+      border: 1px solid #2b180c;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8f5b38;
+    }
+
+    .stage-strip {
+      min-height: 62px;
+      background: linear-gradient(180deg, #2b190e 0%, #1a0f08 100%);
+    }
+  
+    .tt-close { pointer-events: auto; width: 18px; height: 18px; line-height: 14px; border: 1px solid #9c6c44; border-radius: 3px; color: #f7e6d0; background: #29160b; font-size: 15px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+    .tt-close:hover { background: #633d24; color: white; }
+
+/* Etiqueta visible del edificio que recibe cada mejora de tienda */
+.cc-upgrade-target-label {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 1px;
+  z-index: 2;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  padding: 1px 2px;
+  border-radius: 2px;
+  background: rgba(18, 9, 4, 0.92);
+  color: #f0d4ad;
+  font: 700 7px/1.1 system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+#cc-tooltip { pointer-events: auto; }

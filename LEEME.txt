@@ -1,0 +1,28 @@
+Mengutibo Clicker v1.1 — copia de trabajo corregida
+
+Esta versión continúa sobre la estructura organizada de v1.0. El original intacto se conserva en:
+original/Mengutibo Clicker (v1.0).html
+
+Cambios de la v1.1:
+- Ventana informativa con X discreta, visible también en ordenador; se puede mover el cursor a la ventana y cerrarla.
+- Barra espaciadora: un único clic por pulsación, también desde Info, Producción y Estadísticas; mantenerla no repite.
+- Guardado automático local cada pocos segundos, además de guardado al cerrar/ocultar la pestaña.
+- Desbloqueo de las mejoras de edificios según los hitos 1, 5, 25, 50 y 100 unidades.
+- Texto visible en las mejoras de tienda que indica qué edificio mejoran; se mantiene el icono propio de cada mejora.
+- Producción visual de cada edificio limitada a un máximo de 10 sprites; el contador conserva el total.
+- Gráfica circular en Estadísticas basada en la producción real calculada por edificio, con sus multiplicadores.
+- Colección de mejoras agrupada por tipo/edificio, con casillas fijas para las aún no adquiridas.
+- Logros de edificios con iconos del edificio correspondiente y colores genéricos compartidos por cantidad (1, 10, 25, 50, 100, 150).
+- Colección de los 20 Mengutibos profesionales existentes (mejoras flavor) con casillas individuales e iconos pixel-art individualizados.
+- Cuatro logros de colección profesional: 1, 5, 10 y 20 profesionales.
+- Numeración española de escala larga: millón, mil millones, billón, mil billones, trillón, etc.
+
+Sobre los Mengutibos profesionales:
+El código original ya contenía 20 mejoras de Mengutibos de sabores/profesionales. Esta versión las reutiliza como colección; no inventa edificios ni nuevas compras profesionales. Los cuatro logros nuevos se basan en cuántas de esas mejoras se han adquirido.
+
+Guardado:
+Se utiliza localStorage del navegador. La partida se conserva al volver a abrir el juego desde la misma ubicación/carpeta y el mismo navegador. Sigue siendo recomendable exportar una copia de seguridad desde Opciones, especialmente para pasarla a otro ordenador o mover la carpeta.
+
+Pruebas:
+- JavaScript comprobado sintácticamente con Node.js.
+- La prueba de navegador automatizada no pudo completarse en este entorno por el bloqueo del navegador a páginas locales/localhost. Por eso conviene abrir el index.html en tu ordenador y probar las funciones principales antes de reemplazar tu copia de trabajo.
