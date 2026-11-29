@@ -1404,6 +1404,8 @@
       achievementToastClearAll.addEventListener('click', () => {
         tooltipAnchor = null;
         tooltipHovering = false;
+        tooltipMode = 'cursor';
+        tooltipPinnedRowY = null;
         tooltipEl.classList.add('hidden');
         achievementToastStack.replaceChildren();
         syncAchievementToastControls();
@@ -1466,12 +1468,16 @@
       const tooltipClose = document.getElementById('tt-close');
       let tooltipHovering = false;
       let tooltipAnchor = null;
+      let tooltipMode = 'cursor';
+      let tooltipPinnedRowY = null;
       tooltipClose.classList.remove('hidden');
       tooltipClose.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         tooltipAnchor = null;
         tooltipHovering = false;
+        tooltipMode = 'cursor';
+        tooltipPinnedRowY = null;
         tooltipEl.classList.add('hidden');
       });
       tooltipEl.addEventListener('mouseenter', () => { tooltipHovering = true; });
@@ -1488,23 +1494,51 @@
       function updateTooltipClose() { tooltipClose.classList.remove('hidden'); }
 
       function positionTooltip(e) {
-        const pad = 14;
+        const pad = 12;
         const rect = tooltipEl.getBoundingClientRect();
-        let x = e.clientX - rect.width - pad;
-        let y = e.clientY - 12;
-        if (x < 10) x = e.clientX + pad;
-        if (y + rect.height > window.innerHeight - 10) {
-          y = window.innerHeight - rect.height - 10;
+        let x = 0;
+        let y = 0;
+
+        if (tooltipMode === 'upgrade') {
+          const section = document.getElementById('upgrades-store-section');
+          const sectionRect = section.getBoundingClientRect();
+          x = sectionRect.left - rect.width - pad;
+          y = tooltipPinnedRowY == null ? (tooltipAnchor?.getBoundingClientRect().top || 10) : tooltipPinnedRowY;
+        } else if (tooltipMode === 'building') {
+          const store = document.getElementById('store-column');
+          const storeRect = store.getBoundingClientRect();
+          x = storeRect.left - rect.width - pad;
+          y = (e?.clientY ?? window.innerHeight / 2) - rect.height / 2;
+        } else if (tooltipMode === 'above' && tooltipAnchor) {
+          const anchorRect = tooltipAnchor.getBoundingClientRect();
+          x = anchorRect.left + anchorRect.width / 2 - rect.width / 2;
+          y = anchorRect.top - rect.height - 10;
+          if (y < 8) y = anchorRect.bottom + 10;
+        } else {
+          x = (e?.clientX ?? 20) - rect.width - pad;
+          y = (e?.clientY ?? 20) - 12;
+          if (x < 10) x = (e?.clientX ?? 20) + pad;
         }
-        if (y < 10) y = 10;
-        x = Math.max(10, Math.min(x, window.innerWidth - rect.width - 10));
-        y = Math.max(10, Math.min(y, window.innerHeight - rect.height - 10));
+
+        x = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8));
+        y = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8));
         tooltipEl.style.left = `${x}px`;
         tooltipEl.style.top = `${y}px`;
       }
 
       function showUpgradeTooltip(u, e, alreadyOwned = false) {
         tooltipAnchor = e && e.currentTarget ? e.currentTarget : null;
+        const isStoreUpgrade = !!(tooltipAnchor && tooltipAnchor.closest('#upgrades-store-grid'));
+        if (isStoreUpgrade) {
+          const tileRect = tooltipAnchor.getBoundingClientRect();
+          if (tooltipMode !== 'upgrade' || tooltipPinnedRowY == null || Math.abs(tileRect.top - tooltipPinnedRowY) > 4) {
+            tooltipPinnedRowY = tileRect.top;
+          }
+          tooltipMode = 'upgrade';
+        } else {
+          tooltipMode = 'cursor';
+          tooltipPinnedRowY = null;
+        }
         document.getElementById('tt-icon').src = getSprite(u.id);
         document.getElementById('tt-name').textContent = u.name;
 
@@ -1544,6 +1578,8 @@
 
       function showBuildingTooltip(b, isMystery, e) {
         tooltipAnchor = e && e.currentTarget ? e.currentTarget : null;
+        tooltipMode = 'building';
+        tooltipPinnedRowY = null;
         const metrics = calculateMetrics();
         const owned = state.buildings[b.id] || 0;
         const price = getBuildingPrice(b.id, bulkAmount, storeMode);
@@ -1590,6 +1626,8 @@
 
       function showAchievementTooltip(a, unlocked, e) {
         tooltipAnchor = e && e.currentTarget ? e.currentTarget : null;
+        tooltipMode = 'above';
+        tooltipPinnedRowY = null;
         const iconEl = document.getElementById('tt-icon');
         iconEl.src = getSprite(getAchievementSprite(a));
         iconEl.style.filter = unlocked ? 'none' : 'brightness(0)';
@@ -1622,7 +1660,7 @@
       }
 
       function moveTooltip(e) {
-        if (!tooltipEl.classList.contains('hidden')) {
+        if (!tooltipEl.classList.contains('hidden') && (tooltipMode === 'building' || tooltipMode === 'cursor')) {
           positionTooltip(e);
         }
       }
@@ -1631,6 +1669,8 @@
         if (tooltipHovering) return;
         tooltipEl.classList.add('hidden');
         tooltipAnchor = null;
+        tooltipMode = 'cursor';
+        tooltipPinnedRowY = null;
         document.getElementById('tt-icon').style.filter = 'none';
       }
 
@@ -1652,9 +1692,9 @@
           unlockedUpgrades.map(u => `${u.id}:${state.mengutibos >= u.price ? 1 : 0}`).join(','),
           BUILDINGS.map((b, idx) => {
             const p = getBuildingPrice(b.id, bulkAmount, storeMode);
-            const prevOwned = idx === 0 ? 1 : state.buildings[BUILDINGS[idx - 1].id];
-            const discovered = state.buildings[b.id] > 0 || prevOwned > 0 || state.totalBaked >= b.baseCost * 0.45;
-            return `${b.id}:${state.buildings[b.id]}:${state.mengutibos >= p ? 1 : 0}:${discovered ? 1 : 0}`;
+            const visible = idx < 2 || state.totalBaked >= BUILDINGS[idx - 2].baseCost;
+            const discovered = state.buildings[b.id] > 0 || state.totalBaked >= b.baseCost;
+            return `${b.id}:${state.buildings[b.id]}:${state.mengutibos >= p ? 1 : 0}:${visible ? 1 : 0}:${discovered ? 1 : 0}`;
           }).join('|')
         ].join('#');
 
@@ -1705,9 +1745,12 @@
         bList.innerHTML = '';
 
         BUILDINGS.forEach((b, idx) => {
+          // Cookie Clicker: se muestran los dos primeros edificios desde el inicio;
+          // cada hito de compra del edificio anterior introduce el siguiente como incógnita.
+          const visibleInStore = idx < 2 || state.totalBaked >= BUILDINGS[idx - 2].baseCost;
+          if (!visibleInStore) return;
           const owned = state.buildings[b.id] || 0;
-          const prevOwned = idx === 0 ? 1 : (state.buildings[BUILDINGS[idx - 1].id] || 0);
-          const isDiscovered = owned > 0 || prevOwned > 0 || state.totalBaked >= b.baseCost * 0.45;
+          const isDiscovered = state.totalBaked >= b.baseCost || owned > 0;
           const isMystery = !isDiscovered;
           const price = getBuildingPrice(b.id, bulkAmount, storeMode);
           const canAct = !isMystery && (storeMode === 'buy'
