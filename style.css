@@ -243,23 +243,150 @@
     .tt-close { pointer-events: auto; width: 18px; height: 18px; line-height: 14px; border: 1px solid #9c6c44; border-radius: 3px; color: #f7e6d0; background: #29160b; font-size: 15px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
     .tt-close:hover { background: #633d24; color: white; }
 
-/* Etiqueta visible del edificio que recibe cada mejora de tienda */
-.cc-upgrade-target-label {
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: 1px;
-  z-index: 2;
-  overflow: hidden;
+#cc-tooltip { pointer-events: auto; }
+
+
+/* v1.3: contador estable, paneles superpuestos y notificaciones en la columna central */
+.cc-count-fit {
+  display: block;
+  width: 100%;
   white-space: nowrap;
-  text-overflow: ellipsis;
-  text-align: center;
-  padding: 1px 2px;
-  border-radius: 2px;
-  background: rgba(18, 9, 4, 0.92);
-  color: #f0d4ad;
-  font: 700 7px/1.1 system-ui, sans-serif;
-  letter-spacing: 0.02em;
+  overflow: hidden;
+  line-height: 1.18;
+  min-height: 1.18em;
+  font-size: clamp(16px, 2.4vw, 36px);
+}
+
+.mengutibo-price {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  white-space: nowrap;
+}
+.mengutibo-price-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  flex: 0 0 14px;
+}
+
+.tab-overlay {
+  background: rgba(10, 7, 5, 0.965);
+  color: #f3e4d1;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
+  scrollbar-color: #5a3924 #120b07;
+}
+.panel-close-bar {
+  background: rgba(10, 7, 5, 0.96);
+  border-bottom: 1px solid rgba(146, 98, 59, 0.45);
+}
+.panel-close-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #9c6c44;
+  border-radius: 4px;
+  background: #28170d;
+  color: #f7e6d0;
+  font: 700 20px/22px system-ui, sans-serif;
+  cursor: pointer;
+}
+.panel-close-btn:hover { background: #633d24; color: #fff; }
+
+.achievement-toast-container {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: calc(100% - 14px);
+  max-width: 410px;
   pointer-events: none;
 }
-#cc-tooltip { pointer-events: auto; }
+.achievement-toast-stack {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.achievement-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #d56c72;
+  border-radius: 7px;
+  background: #84212b;
+  color: #fff7f2;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 220, 220, 0.13);
+  pointer-events: auto;
+}
+.achievement-toast-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex: 0 0 32px;
+}
+.achievement-toast-content { min-width: 0; flex: 1 1 auto; }
+.achievement-toast-message {
+  font: 800 10px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: #ffd8cf;
+}
+.achievement-toast-title {
+  margin-top: 2px;
+  overflow: hidden;
+  color: #fff;
+  font: 700 12px/1.25 'Cinzel', Georgia, serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.achievement-toast-close,
+.achievement-toast-clear-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 1px solid rgba(255, 220, 220, 0.75);
+  border-radius: 4px;
+  background: rgba(38, 7, 12, 0.55);
+  color: #fff;
+  font: 700 18px/20px system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.achievement-toast-close { align-self: flex-start; margin-top: -4px; margin-right: -4px; }
+.achievement-toast-close:hover,
+.achievement-toast-clear-all:hover { background: #4a1018; }
+.achievement-toast-clear-all { width: 26px; height: 26px; flex-basis: 26px; }
+
+.news-ticker-changing {
+  opacity: 0;
+  transform: translateY(5px);
+}
+
+@keyframes goldenExitPop {
+  0% { transform: scale(1) rotate(0deg); filter: brightness(1.35) drop-shadow(0 0 18px rgba(255, 220, 70, .95)); }
+  100% { transform: scale(.12) rotate(165deg); filter: brightness(1.8) drop-shadow(0 0 8px rgba(255, 220, 70, .8)); }
+}
+.golden-exit-clone {
+  opacity: 1 !important;
+  animation: goldenExitPop 180ms ease-in forwards !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 1023px) {
+  .achievement-toast-container { max-width: 360px; }
+  .cc-count-fit { font-size: clamp(16px, 5vw, 32px); }
+}

@@ -67,6 +67,26 @@
         return Math.floor(n).toLocaleString('es-ES');
       }
 
+      function setMengutiboPrice(el, amount, prefix = '') {
+        el.replaceChildren();
+        el.classList.add('mengutibo-price');
+        el.style.display = 'inline-flex';
+        el.style.alignItems = 'center';
+        el.style.justifyContent = 'flex-end';
+        el.style.gap = '3px';
+        el.style.whiteSpace = 'nowrap';
+        if (prefix) el.appendChild(document.createTextNode(prefix));
+        const number = document.createElement('span');
+        number.textContent = formatNum(amount);
+        el.appendChild(number);
+        const icon = document.createElement('img');
+        icon.src = getSprite('mengutibo');
+        icon.alt = 'Mengutibo';
+        icon.className = 'mengutibo-price-icon';
+        icon.style.imageRendering = 'pixelated';
+        el.appendChild(icon);
+      }
+
       // =========================================================================
       // GENERADOR DE SPRITES PIXEL ART CLÁSICO (32x32 NÍTIDO)
       // =========================================================================
@@ -1050,13 +1070,14 @@
         // Mejoras
         { id: 'ach_upg_1', name: 'Esto es solo el comienzo...', reqText: 'Compra 1 mejora.', desc: 'De aquí para arriba.', check: s => s.ownedUpgrades.length >= 1 },
         { id: 'ach_upg_10', name: '¿Ves como merecía la pena?', reqText: 'Compra 10 mejoras.', desc: '¡Tu producción por segundo es equivalente a todas las galletas que comerías en una vida!', check: s => s.ownedUpgrades.length >= 10 },
-        { id: 'ach_upg_20', name: 'Máxima calidad', reqText: 'Compra 20 mejoras.', desc: 'Cada Mengutibo es más perfecto que el anterior.', check: s => s.ownedUpgrades.length >= 20 },
+        { id: 'ach_upg_20', name: 'Máxima calidad', reqText: 'Compra 25 mejoras.', desc: 'Cada Mengutibo es más perfecto que el anterior.', check: s => s.ownedUpgrades.length >= 25 },
         { id: 'ach_upg_all', name: 'Todas', reqText: 'Compra todas las mejoras normales (35).', desc: 'No puedes mejorar nada más: tú mismo has creado nuevos estándares de perfección.', check: s => NORMAL_UPGRADES.every(u => s.ownedUpgrades.includes(u.id)) },
 
         // Mengutibos dorados
         { id: 'ach_gold_1', name: 'Mengutibo dorado', reqText: 'Haz clic en 1 Mengutibo Dorado.', desc: 'De vez en cuando, un Jose Antonio se esfuerza más de la cuenta.', check: s => s.goldenClicks >= 1 },
         { id: 'ach_gold_7', name: 'Mengutibo de la suerte', reqText: 'Haz clic en 7 Mengutibos Dorados.', desc: 'Algún Jose Antonio habrá viajado a China y habrá visto esos gatos.', check: s => s.goldenClicks >= 7 },
-        { id: 'ach_gold_27', name: 'Vitrina de oro', reqText: 'Haz clic en 27 Mengutibos Dorados.', desc: 'Si un Jose Antonio gitano o un Gaviño Rabino los fundiese, tendríamos un problema.', check: s => s.goldenClicks >= 27 },
+        { id: 'ach_gold_33', name: 'Vitrina de oro', reqText: 'Haz clic en 33 Mengutibos Dorados.', desc: 'Si un Jose Antonio gitano o un Gaviño Rabino los fundiese, tendríamos un problema.', check: s => s.goldenClicks >= 33 },
+        { id: 'ach_gold_67', name: '6*Mengutibo*7', reqText: 'Haz clic en 67 Mengutibos Dorados.', desc: '¿Lo estabas esperando?', check: s => s.goldenClicks >= 67 },
 
         // Mengutibos totales
         { id: 'ach_tot_1', name: '¡Tu primer Mengutibo!', reqText: 'Hornea 1 Mengutibo en total.', desc: 'El primero siempre sale raro.', check: s => s.totalBaked >= 1 },
@@ -1162,11 +1183,20 @@
         if (!saved || typeof saved !== 'object') return fresh;
         // Acepta tanto el guardado directo de v1.1 como el envoltorio versionado de futuras copias.
         const payload = saved.state && typeof saved.state === 'object' ? saved.state : saved;
+        const unlockedAchievements = Array.isArray(payload.unlockedAchievements) ? [...payload.unlockedAchievements] : [];
+        // Migración del antiguo logro de 27 dorados al nuevo objetivo de 33.
+        if (unlockedAchievements.includes('ach_gold_27')) {
+          const oldIndex = unlockedAchievements.indexOf('ach_gold_27');
+          unlockedAchievements.splice(oldIndex, 1);
+          if ((Number(payload.goldenClicks) || 0) >= 33 && !unlockedAchievements.includes('ach_gold_33')) {
+            unlockedAchievements.push('ach_gold_33');
+          }
+        }
         return {
           ...fresh, ...payload,
           buildings: { ...fresh.buildings, ...(payload.buildings || {}) },
           ownedUpgrades: Array.isArray(payload.ownedUpgrades) ? payload.ownedUpgrades : [],
-          unlockedAchievements: Array.isArray(payload.unlockedAchievements) ? payload.unlockedAchievements : []
+          unlockedAchievements
         };
       }
       try {
@@ -1185,6 +1215,8 @@
       let bulkAmount = 1;    // 1 | 10 | 100
       let frenzyUntil = 0;
       let clickBoostUntil = 0;
+      let productionPenaltyUntil = 0;
+      let clickPenaltyUntil = 0;
 
       // =========================================================================
       // CÁLCULO DE PRODUCCIÓN, PRECIOS Y MULTIPLICADORES
@@ -1283,6 +1315,8 @@
         const now = Date.now();
         const frenzyMult = now < frenzyUntil ? 7 : 1;
         const clickFrenzyMult = now < clickBoostUntil ? 777 : 1;
+        const productionPenaltyMult = now < productionPenaltyUntil ? 0.5 : 1;
+        const clickPenaltyMult = now < clickPenaltyUntil ? 0.5 : 1;
 
         const globalMult = mojoMultiplier * flavorMultiplier * frenzyMult;
 
@@ -1297,9 +1331,9 @@
             unitBase += thousandFingersBonus;
           }
           const unitFinal = unitBase * globalMult;
-          eachCps[b.id] = unitFinal;
-          totalBuildingCps[b.id] = unitFinal * state.buildings[b.id];
-          rawCps += totalBuildingCps[b.id];
+          eachCps[b.id] = unitFinal * productionPenaltyMult;
+          totalBuildingCps[b.id] = eachCps[b.id] * state.buildings[b.id];
+          rawCps += unitFinal * state.buildings[b.id];
         }
 
         // Valor de cada clic manual (mejoras de bolígrafos + Carlos Pulido)
@@ -1308,10 +1342,10 @@
         for (let i = 1; i <= 5; i++) {
           if (ownedUpg.has(`upg_carlos_${i}`)) carlosCount++;
         }
-        const cpc = (clickBase * globalMult + rawCps * (0.01 * carlosCount)) * clickFrenzyMult;
+        const cpc = (clickBase * globalMult + rawCps * (0.01 * carlosCount)) * clickFrenzyMult * clickPenaltyMult;
 
         return {
-          cps: rawCps,
+          cps: rawCps * productionPenaltyMult,
           cpc,
           eachCps,
           totalBuildingCps,
@@ -1359,30 +1393,70 @@
         }
       }
 
+      const achievementToastStack = document.getElementById('achievement-toast-stack');
+      const achievementToastClearAll = document.getElementById('achievement-toast-clear-all');
+
+      function syncAchievementToastControls() {
+        const count = achievementToastStack.children.length;
+        achievementToastClearAll.classList.toggle('hidden', count < 2);
+      }
+
+      achievementToastClearAll.addEventListener('click', () => {
+        tooltipAnchor = null;
+        tooltipHovering = false;
+        tooltipEl.classList.add('hidden');
+        achievementToastStack.replaceChildren();
+        syncAchievementToastControls();
+      });
+
       function showAchievementToast(ach) {
-        const container = document.getElementById('achievement-toast-container');
-        const toast = document.createElement('div');
-        toast.className = 'bg-[#261409]/95 border-2 border-[#f2c166] rounded-lg p-2.5 flex items-center gap-2.5 shadow-2xl pointer-events-auto transition-opacity duration-500';
-        const achievementTier = getAchievementTierColor(ach);
-        if (achievementTier) {
-          toast.style.borderColor = achievementTier.border;
-          toast.style.backgroundColor = achievementTier.background;
+        while (achievementToastStack.children.length >= 6) {
+          achievementToastStack.firstElementChild?.remove();
         }
-        toast.innerHTML = `
-          <div class="cc-icon-cell w-11 h-11 rounded">
-            <img src="${getSprite(getAchievementSprite(ach))}" class="w-9 h-9 object-contain" style="image-rendering: pixelated;" />
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="text-[10px] font-serif-title font-bold uppercase tracking-wider text-[#ffd685]">¡Logro desbloqueado!</div>
-            <div class="font-serif-title font-bold text-xs text-white truncate">${ach.name}</div>
-            <div class="text-[11px] italic text-[#d6b692] line-clamp-2">${ach.desc}</div>
-          </div>
-        `;
-        container.appendChild(toast);
-        setTimeout(() => {
-          toast.style.opacity = '0';
-          setTimeout(() => toast.remove(), 500);
-        }, 4200);
+
+        const toast = document.createElement('div');
+        toast.className = 'achievement-toast pointer-events-auto';
+        toast.setAttribute('role', 'status');
+        const icon = document.createElement('img');
+        icon.src = getSprite(getAchievementSprite(ach));
+        icon.alt = '';
+        icon.className = 'achievement-toast-icon';
+        icon.style.imageRendering = 'pixelated';
+
+        const content = document.createElement('div');
+        content.className = 'achievement-toast-content';
+        const message = document.createElement('div');
+        message.className = 'achievement-toast-message';
+        message.textContent = 'Logro conseguido';
+        const title = document.createElement('div');
+        title.className = 'achievement-toast-title';
+        title.textContent = ach.name;
+        content.append(message, title);
+
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'achievement-toast-close';
+        close.setAttribute('aria-label', `Cerrar notificación: ${ach.name}`);
+        close.title = 'Cerrar notificación';
+        close.textContent = '×';
+        close.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (tooltipAnchor === toast) {
+            tooltipAnchor = null;
+            tooltipHovering = false;
+            tooltipEl.classList.add('hidden');
+          }
+          toast.remove();
+          syncAchievementToastControls();
+        });
+
+        toast.append(icon, content, close);
+        toast.addEventListener('mouseenter', (e) => showAchievementTooltip(ach, true, e));
+        toast.addEventListener('mousemove', moveTooltip);
+        toast.addEventListener('mouseleave', handleTooltipAnchorLeave);
+        achievementToastStack.appendChild(toast);
+        syncAchievementToastControls();
       }
 
       // =========================================================================
@@ -1435,17 +1509,8 @@
         document.getElementById('tt-name').textContent = u.name;
 
         const badgeEl = document.getElementById('tt-badge');
-        if (u.type === 'flavor') {
-          badgeEl.classList.remove('hidden');
-          badgeEl.textContent = u.category;
-          if (u.category === 'YMCA') {
-            badgeEl.className = 'mt-1 inline-block px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wide bg-emerald-900/90 border border-emerald-400/70 text-emerald-200';
-          } else {
-            badgeEl.className = 'mt-1 inline-block px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wide bg-sky-900/90 border border-sky-400/70 text-sky-200';
-          }
-        } else {
-          badgeEl.className = 'hidden';
-        }
+        badgeEl.className = 'hidden';
+        badgeEl.textContent = '';
 
         const priceEl = document.getElementById('tt-price');
         if (alreadyOwned) {
@@ -1453,7 +1518,7 @@
           priceEl.className = 'font-extrabold text-right shrink-0 text-xs text-[#ffd685]';
         } else {
           const canBuy = state.mengutibos >= u.price;
-          priceEl.textContent = `${formatNum(u.price)} Mengutibos`;
+          setMengutiboPrice(priceEl, u.price);
           priceEl.className = `font-extrabold text-right shrink-0 text-xs ${canBuy ? 'text-[#7ef29d]' : 'text-[#ff7b6b]'}`;
         }
 
@@ -1495,10 +1560,10 @@
         const priceEl = document.getElementById('tt-price');
         if (storeMode === 'buy') {
           const canBuy = !isMystery && state.mengutibos >= price;
-          priceEl.textContent = `${formatNum(price)} Mengutibos`;
+          setMengutiboPrice(priceEl, price);
           priceEl.className = `font-extrabold text-right shrink-0 text-xs ${canBuy ? 'text-[#7ef29d]' : 'text-[#ff7b6b]'}`;
         } else {
-          priceEl.textContent = `+${formatNum(price)} Mengutibos`;
+          setMengutiboPrice(priceEl, price, '+');
           priceEl.className = 'font-extrabold text-right shrink-0 text-xs text-[#ffd685]';
         }
 
@@ -1536,7 +1601,7 @@
             ? 'bg-amber-900/80 border border-amber-400/70 text-amber-200'
             : 'bg-stone-900 border border-stone-600 text-stone-400'
         }`;
-        badgeEl.textContent = unlocked ? 'Desbloqueado (+4% Mojo Picón)' : 'Bloqueado';
+        badgeEl.textContent = unlocked ? 'Desbloqueado' : 'Bloqueado';
 
         document.getElementById('tt-price').textContent = '';
         const effectEl = document.getElementById('tt-effect');
@@ -1609,39 +1674,14 @@
             const tile = document.createElement('div');
             tile.className = `cc-upgrade-tile rounded ${canBuy ? 'affordable' : 'unaffordable'}`;
 
-            const targetBuilding = u.type === 'building' ? BUILDINGS.find(b => b.id === u.building) : null;
-            const targetName = targetBuilding ? targetBuilding.name : '';
-            const targetLabel = targetBuilding
-              ? (targetName === 'Bolígrafos rojos' ? 'BOLÍGRAFOS' : targetName.toUpperCase())
-              : u.type === 'mojo' ? 'MOJO PICÓN'
-              : u.type === 'carlos' ? 'CLIC MANUAL'
-              : u.type === 'flavor' ? (u.category === 'YMCA' ? 'YMCA' : 'PRIMER SECTOR')
-              : 'MEJORA';
-            const targetDescription = targetBuilding ? targetName
-              : u.type === 'mojo' ? 'Mojo Picón'
-              : u.type === 'carlos' ? 'clic manual / Carlos Pulido'
-              : u.type === 'flavor' ? `Mengutibo profesional: ${u.name}`
-              : 'la producción';
-            tile.title = `${u.name} — Mejora: ${targetDescription}`;
-            tile.setAttribute('aria-label', tile.title);
+            tile.title = u.name;
+            tile.setAttribute('aria-label', u.name);
             const img = document.createElement('img');
             img.src = getSprite(u.id);
             img.alt = u.name;
             img.style.imageRendering = 'pixelated';
             img.className = 'w-11 h-11 object-contain pointer-events-none';
             tile.appendChild(img);
-            const targetBadge = document.createElement('span');
-            targetBadge.className = 'cc-upgrade-target-label';
-            targetBadge.textContent = targetLabel;
-            tile.appendChild(targetBadge);
-
-            if (u.type === 'flavor') {
-              const dot = document.createElement('span');
-              dot.className = `absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full border border-black ${
-                u.category === 'YMCA' ? 'bg-emerald-400' : 'bg-sky-400'
-              }`;
-              tile.appendChild(dot);
-            }
 
             tile.addEventListener('mouseenter', (e) => showUpgradeTooltip(u, e, false));
             tile.addEventListener('mousemove', moveTooltip);
@@ -1699,9 +1739,7 @@
           costEl.className = `text-xs font-extrabold ${
             isMystery ? 'text-[#9e7e5a]' : (canAct ? 'text-[#7ef29d]' : 'text-[#ff8575]')
           }`;
-          costEl.textContent = storeMode === 'buy'
-            ? `${formatNum(price)} Mengutibos`
-            : `Vender por +${formatNum(price)}`;
+          setMengutiboPrice(costEl, price, storeMode === 'buy' ? '' : 'Vender por +');
 
           mid.appendChild(title);
           mid.appendChild(costEl);
@@ -1803,7 +1841,7 @@
         document.getElementById('stat-golden').textContent = formatNum(state.goldenClicks);
         document.getElementById('stat-mojo').textContent = `${metrics.mojoPct}% (x${metrics.mojoMultiplier.toFixed(2)})`;
 
-        // Colección de mejoras: grupos estables y casillas vacías para las aún no adquiridas.
+        // Colección de mejoras adquiridas, agrupadas y ordenadas de forma estable.
         document.getElementById('stat-upg-count').textContent = `${state.ownedUpgrades.length}/${ALL_UPGRADES.length}`;
         const ownedGrid = document.getElementById('owned-upgrades-grid');
         ownedGrid.innerHTML = '';
@@ -1813,6 +1851,8 @@
           { name: 'Mengutibos profesionales', items: FLAVOR_UPGRADES }
         ];
         for (const group of upgradeGroups) {
+          const ownedItems = group.items.filter(u => state.ownedUpgrades.includes(u.id));
+          if (!ownedItems.length) continue;
           const section = document.createElement('section');
           section.className = 'space-y-1.5';
           const heading = document.createElement('h3');
@@ -1821,40 +1861,35 @@
           section.appendChild(heading);
           const grid = document.createElement('div');
           grid.className = 'flex flex-wrap gap-1.5';
-          for (const u of group.items) {
-            const owned = state.ownedUpgrades.includes(u.id);
+          for (const u of ownedItems) {
             const tile = document.createElement('div');
-            tile.className = `cc-icon-cell w-11 h-11 rounded ${owned ? 'cursor-pointer' : 'opacity-45'}`;
+            tile.className = 'cc-icon-cell w-11 h-11 rounded cursor-pointer';
             tile.title = u.name;
             tile.setAttribute('aria-label', u.name);
-            if (owned) {
-              const img = document.createElement('img');
-              img.src = getSprite(u.id);
-              img.alt = u.name;
-              img.style.imageRendering = 'pixelated';
-              img.className = 'w-9 h-9 object-contain';
-              tile.appendChild(img);
-              tile.addEventListener('mouseenter', (e) => showUpgradeTooltip(u, e, true));
-              tile.addEventListener('mousemove', moveTooltip);
-              tile.addEventListener('mouseleave', handleTooltipAnchorLeave);
-            } else {
-              tile.innerHTML = '<span class="text-[#9e7c56] font-bold text-sm">?</span>';
-            }
+            const img = document.createElement('img');
+            img.src = getSprite(u.id);
+            img.alt = u.name;
+            img.style.imageRendering = 'pixelated';
+            img.className = 'w-9 h-9 object-contain';
+            tile.appendChild(img);
+            tile.addEventListener('mouseenter', (e) => showUpgradeTooltip(u, e, true));
+            tile.addEventListener('mousemove', moveTooltip);
+            tile.addEventListener('mouseleave', handleTooltipAnchorLeave);
             grid.appendChild(tile);
           }
           section.appendChild(grid);
           ownedGrid.appendChild(section);
         }
 
-        // Colección independiente de Mengutibos profesionales, con un hueco por oficio.
+        // Colección independiente de Mengutibos profesionales adquiridos.
         const professionalCount = getProfessionalUpgradeCount();
         document.getElementById('stat-prof-count').textContent = `${professionalCount}/${FLAVOR_UPGRADES.length}`;
         const professionalsGrid = document.getElementById('professionals-grid');
         professionalsGrid.innerHTML = '';
-        for (const u of FLAVOR_UPGRADES) {
-          const owned = state.ownedUpgrades.includes(u.id);
+        for (const u of FLAVOR_UPGRADES.filter(u => state.ownedUpgrades.includes(u.id))) {
+          const owned = true;
           const tile = document.createElement('div');
-          tile.className = `cc-icon-cell w-11 h-11 rounded ${owned ? 'cursor-pointer' : 'opacity-50'}`;
+          tile.className = 'cc-icon-cell w-11 h-11 rounded cursor-pointer';
           tile.title = u.name;
           tile.setAttribute('aria-label', u.name);
           const img = document.createElement('img');
@@ -1862,7 +1897,6 @@
           img.alt = owned ? u.name : 'Mengutibo profesional no desbloqueado';
           img.style.imageRendering = 'pixelated';
           img.className = 'w-9 h-9 object-contain';
-          if (!owned) img.style.filter = 'brightness(0)';
           tile.appendChild(img);
           if (owned) {
             tile.addEventListener('mouseenter', (e) => showUpgradeTooltip(u, e, true));
@@ -1945,23 +1979,52 @@
         }
       }
 
+      function fitMengutiboCounter() {
+        const el = document.getElementById('mengutibo-count');
+        if (!el) return;
+        el.style.fontSize = '';
+        const style = getComputedStyle(el);
+        let size = parseFloat(style.fontSize) || 32;
+        const available = Math.max(40, el.clientWidth - 8);
+        const canvas = fitMengutiboCounter.canvas || (fitMengutiboCounter.canvas = document.createElement('canvas'));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const text = el.textContent || '';
+        const weight = style.fontWeight || '900';
+        const family = style.fontFamily || 'serif';
+        const letterSpacing = parseFloat(style.letterSpacing) || 0;
+        while (size > 12) {
+          ctx.font = `${weight} ${size}px ${family}`;
+          const width = ctx.measureText(text).width + Math.max(0, text.length - 1) * letterSpacing;
+          if (width <= available) break;
+          size -= 1;
+        }
+        el.style.fontSize = `${size}px`;
+      }
+      window.addEventListener('resize', fitMengutiboCounter);
+
       function updateAllUI(forceStore = false) {
         const metrics = calculateMetrics();
         checkAchievements(metrics);
 
         const countWhole = Math.floor(state.mengutibos);
-        document.getElementById('mengutibo-count').textContent =
-          `${formatNum(countWhole)} ${countWhole === 1 ? 'Mengutibo' : 'Mengutibos'}`;
+        const counterEl = document.getElementById('mengutibo-count');
+        counterEl.textContent = `${formatNum(countWhole)} ${countWhole === 1 ? 'Mengutibo' : 'Mengutibos'}`;
+        fitMengutiboCounter();
         document.getElementById('mengutibo-cps').textContent =
           `por segundo: ${formatNum(metrics.cps)}`;
 
-        document.getElementById('mojo-pct-label').textContent = `${metrics.mojoPct}%`;
-        document.getElementById('mojo-mult-label').textContent = `x${metrics.mojoMultiplier.toFixed(2)}`;
         document.getElementById('bakery-name-btn').textContent = state.bakeryName;
 
         const buffBadge = document.getElementById('active-buff-badge');
         const now = Date.now();
-        if (now < frenzyUntil) {
+        const penalties = [];
+        if (now < productionPenaltyUntil) penalties.push(`Producción −50% (${Math.ceil((productionPenaltyUntil - now) / 1000)}s)`);
+        if (now < clickPenaltyUntil) penalties.push(`Clics −50% (${Math.ceil((clickPenaltyUntil - now) / 1000)}s)`);
+        if (penalties.length) {
+          buffBadge.textContent = `⚠ ${penalties.join(' · ')}`;
+          buffBadge.classList.remove('hidden');
+        } else if (now < frenzyUntil) {
           const sec = Math.ceil((frenzyUntil - now) / 1000);
           buffBadge.textContent = `✨ Frenesí Dorado x7 (${sec}s)`;
           buffBadge.classList.remove('hidden');
@@ -2012,8 +2075,11 @@
       window.addEventListener('resize', resizeLeftCanvases);
       resizeLeftCanvases();
 
-      function spawnFallingMengutibo(xRatio = Math.random()) {
-        if (fallingMengutibos.length > 42) return;
+      function spawnFallingMengutibo(xRatio = Math.random(), force = false) {
+        if (fallingMengutibos.length >= 42) {
+          if (!force) return;
+          fallingMengutibos.shift();
+        }
         fallingMengutibos.push({
           x: xRatio * (bgCanvas.width || 320),
           y: -28,
@@ -2046,7 +2112,7 @@
         mengutiboSpinVel = Math.min(28, mengutiboSpinVel + 2.6);
         mengutiboScalePunch = 0.14;
 
-        spawnFallingMengutibo();
+        spawnFallingMengutibo(Math.random(), true);
         spawnFloatingText(x, y - 12, `+${formatNum(gained)}`);
         playTone(520 + Math.random() * 90, 'sine', 0.06, 0.07);
         updateAllUI(false);
@@ -2065,18 +2131,59 @@
       });
 
       // =========================================================================
-      // MENGUTIBO DORADO CON APARICIÓN Y DESVANECIMIENTO SUAVE
+      // MENGUTIBOS DORADOS Y TRAMPAS (frecuencia clásica aproximada de Cookie Clicker)
       // =========================================================================
       let activeGoldenEl = null;
+      let goldenSpawnTimer = null;
+      let goldenDespawnTimer = null;
+
+      function scheduleGoldenSpawn() {
+        if (goldenSpawnTimer) clearTimeout(goldenSpawnTimer);
+        const delay = 5 * 60 * 1000 + Math.random() * (10 * 60 * 1000); // 5–15 minutos
+        goldenSpawnTimer = setTimeout(() => {
+          goldenSpawnTimer = null;
+          if (!activeGoldenEl) spawnGoldenMengutibo();
+          else scheduleGoldenSpawn();
+        }, delay);
+      }
+
+      function removeGolden({ immediate = false, scheduleNext = true } = {}) {
+        const target = activeGoldenEl;
+        if (!target) return;
+        activeGoldenEl = null;
+        if (goldenDespawnTimer) {
+          clearTimeout(goldenDespawnTimer);
+          goldenDespawnTimer = null;
+        }
+        target.classList.remove('visible');
+        if (immediate) target.remove();
+        else setTimeout(() => target.remove(), 1650);
+        if (scheduleNext) scheduleGoldenSpawn();
+      }
+
+      function playGoldenClickSound(isWrath) {
+        if (isWrath) {
+          playTone(196, 'triangle', 0.12, 0.11);
+          setTimeout(() => playTone(146.83, 'sawtooth', 0.1, 0.07), 55);
+        } else {
+          playTone(659.25, 'sine', 0.09, 0.1);
+          setTimeout(() => playTone(987.77, 'sine', 0.12, 0.08), 65);
+        }
+      }
 
       function spawnGoldenMengutibo() {
         if (activeGoldenEl) return;
 
+        const isWrath = Math.random() < 0.125; // 12,5 % de especiales trampa
         const el = document.createElement('img');
         el.src = getSprite('mengutibo_gold');
-        el.alt = 'Mengutibo Dorado';
+        el.alt = isWrath ? 'Mengutibo trampa (ira)' : 'Mengutibo dorado';
+        el.dataset.goldenType = isWrath ? 'wrath' : 'golden';
         el.style.imageRendering = 'pixelated';
         el.className = 'golden-mengutibo w-16 h-16 sm:w-20 sm:h-20';
+        if (isWrath) {
+          el.style.filter = 'hue-rotate(320deg) saturate(1.8) drop-shadow(0 0 16px rgba(255, 65, 65, 0.95))';
+        }
 
         const margin = 70;
         const gx = margin + Math.random() * Math.max(80, window.innerWidth - margin * 2);
@@ -2089,29 +2196,54 @@
 
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            el.classList.add('visible');
+            if (activeGoldenEl === el && !el.dataset.claimed) el.classList.add('visible');
           });
         });
 
-        const removeGolden = () => {
-          if (!activeGoldenEl) return;
-          const target = activeGoldenEl;
-          activeGoldenEl = null;
-          target.classList.remove('visible');
-          setTimeout(() => target.remove(), 1650);
-        };
-
-        const autoDespawn = setTimeout(removeGolden, 13000);
+        goldenDespawnTimer = setTimeout(() => removeGolden(), 13000);
 
         el.addEventListener('click', (e) => {
-          clearTimeout(autoDespawn);
+          // Bloqueo inmediato: un mismo especial solo puede resolverse una vez.
+          if (activeGoldenEl !== el || el.dataset.claimed === 'true') return;
+          el.dataset.claimed = 'true';
+          e.preventDefault();
+          e.stopPropagation();
+          if (goldenDespawnTimer) {
+            clearTimeout(goldenDespawnTimer);
+            goldenDespawnTimer = null;
+          }
+          activeGoldenEl = null;
+          el.style.pointerEvents = 'none';
+          const exitVisual = el.cloneNode(true);
+          exitVisual.classList.add('golden-exit-clone');
+          exitVisual.style.opacity = '1';
+          exitVisual.style.transition = 'none';
+          exitVisual.style.pointerEvents = 'none';
+          document.body.appendChild(exitVisual);
+          el.remove(); // el objetivo clicable desaparece inmediatamente
+          setTimeout(() => exitVisual.remove(), 190);
+          scheduleGoldenSpawn();
+
           state.goldenClicks += 1;
-          playTone(880, 'sine', 0.12, 0.11);
-          setTimeout(() => playTone(1174.66, 'sine', 0.18, 0.11), 80);
+          playGoldenClickSound(isWrath);
 
           const metrics = calculateMetrics();
           const roll = Math.random();
-          if (roll < 0.45) {
+          if (isWrath) {
+            const penalty = Math.floor(Math.random() * 3);
+            const now = Date.now();
+            if (penalty === 0) {
+              const lost = state.mengutibos * 0.5;
+              state.mengutibos -= lost;
+              spawnFloatingText(e.clientX, e.clientY - 10, `¡Trampa! −${formatNum(Math.floor(lost))} Mengutibos`);
+            } else if (penalty === 1) {
+              productionPenaltyUntil = now + 30000;
+              spawnFloatingText(e.clientX, e.clientY - 10, '¡Trampa! Producción −50% (30s)');
+            } else {
+              clickPenaltyUntil = now + 30000;
+              spawnFloatingText(e.clientX, e.clientY - 10, '¡Trampa! Clics −50% (30s)');
+            }
+          } else if (roll < 0.45) {
             const bonus = Math.max(13, Math.floor(metrics.cps * 60 + state.mengutibos * 0.15));
             state.mengutibos += bonus;
             state.totalBaked += bonus;
@@ -2124,16 +2256,11 @@
             spawnFloatingText(e.clientX, e.clientY - 10, '¡Frenesí de Clics x777 (13s)!');
           }
 
-          removeGolden();
           updateAllUI(true);
         });
       }
 
-      setInterval(() => {
-        if (!activeGoldenEl && Math.random() < 0.35) {
-          spawnGoldenMengutibo();
-        }
-      }, 28000);
+      scheduleGoldenSpawn();
 
       // =========================================================================
       // PERIÓDICO: ~100 NOTICIAS DINÁMICAS SEGÚN PROGRESO Y DESBLOQUEOS
@@ -2300,10 +2427,26 @@
       }
 
       const newsEl = document.getElementById('news-ticker');
+      const newsFrame = document.getElementById('news-ticker-frame');
+      let newsTransitionTimer = null;
+      function advanceNews() {
+        if (newsTransitionTimer) clearTimeout(newsTransitionTimer);
+        newsEl.classList.add('news-ticker-changing');
+        newsTransitionTimer = setTimeout(() => {
+          newsEl.textContent = getContextNews();
+          newsEl.classList.remove('news-ticker-changing');
+          newsTransitionTimer = null;
+        }, 150);
+      }
       newsEl.textContent = getContextNews();
-      setInterval(() => {
-        newsEl.textContent = getContextNews();
-      }, 10500);
+      newsFrame.addEventListener('click', advanceNews);
+      newsFrame.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          advanceNews();
+        }
+      });
+      setInterval(advanceNews, 10500);
 
       // =========================================================================
       // BUCLE PRINCIPAL (60 FPS ANIMACIÓN + PRODUCCIÓN CONTINUA)
@@ -2311,6 +2454,7 @@
       let lastFrameTime = performance.now();
       let lastUiSync = 0;
       let lastAutoSave = performance.now();
+      let automaticFallAccumulator = 0;
 
       function gameLoop(now) {
         const dt = Math.min(0.25, (now - lastFrameTime) / 1000);
@@ -2321,8 +2465,11 @@
           const produced = metrics.cps * dt;
           state.mengutibos += produced;
           state.totalBaked += produced;
-          if (Math.random() < Math.min(0.45, Math.log10(metrics.cps + 1) * 0.08)) {
-            spawnFallingMengutibo();
+          automaticFallAccumulator += Math.min(10, metrics.cps) * dt;
+          const fallingCount = Math.floor(automaticFallAccumulator);
+          if (fallingCount > 0) {
+            automaticFallAccumulator -= fallingCount;
+            for (let i = 0; i < fallingCount; i++) spawnFallingMengutibo();
           }
         }
 
@@ -2470,17 +2617,30 @@
       // =========================================================================
       // NAVEGACIÓN DE PESTAÑAS, TIENDA Y MODALES (EXPORTAR / IMPORTAR / NOMBRE)
       // =========================================================================
+      let activeOverlayPanel = null;
+      function closeOverlayPanel() {
+        document.querySelectorAll('.tab-overlay').forEach(panel => panel.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('cc-btn-active'));
+        activeOverlayPanel = null;
+      }
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('cc-btn-active'));
-          btn.classList.add('cc-btn-active');
           const target = btn.dataset.tab;
-          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-          document.getElementById(`tab-${target}`).classList.remove('hidden');
-          if (target === 'stats') {
-            renderStatsAndAchievements();
+          if (activeOverlayPanel === target) {
+            closeOverlayPanel();
+            return;
           }
+          closeOverlayPanel();
+          const panel = document.getElementById(`tab-${target}`);
+          if (!panel) return;
+          panel.classList.remove('hidden');
+          btn.classList.add('cc-btn-active');
+          activeOverlayPanel = target;
+          if (target === 'stats') renderStatsAndAchievements();
         });
+      });
+      document.querySelectorAll('[data-close-panel]').forEach(btn => {
+        btn.addEventListener('click', closeOverlayPanel);
       });
 
       const modeBuyBtn = document.getElementById('mode-buy-btn');
@@ -2587,14 +2747,7 @@
             if (!parsed || !parsed.state || typeof parsed.state.mengutibos !== 'number') {
               throw new Error('Formato inválido');
             }
-            const fresh = createInitialState();
-            state = {
-              ...fresh,
-              ...parsed.state,
-              buildings: { ...fresh.buildings, ...(parsed.state.buildings || {}) },
-              ownedUpgrades: Array.isArray(parsed.state.ownedUpgrades) ? parsed.state.ownedUpgrades : [],
-              unlockedAchievements: Array.isArray(parsed.state.unlockedAchievements) ? parsed.state.unlockedAchievements : []
-            };
+            state = normalizeSavedState(parsed.state);
             saveGame(true);
             updateAllUI(true);
             closeModal();
@@ -2615,6 +2768,8 @@
           state = createInitialState();
           frenzyUntil = 0;
           clickBoostUntil = 0;
+          productionPenaltyUntil = 0;
+          clickPenaltyUntil = 0;
           saveGame(true);
           updateAllUI(true);
           closeModal();
